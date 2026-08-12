@@ -42,12 +42,15 @@
     pointer-events:none;
     z-index:0;
   }
+  html{ -webkit-text-size-adjust:100%; }
+  body{ overflow-x:hidden; width:100%; }
   .wrap{
     position:relative;
     z-index:1;
-    max-width:760px;
+    width:100%;
+    max-width:920px;
     margin:0 auto;
-    padding:36px 20px 80px;
+    padding:36px clamp(16px, 4vw, 32px) 80px;
   }
   header{
     margin-bottom:28px;
@@ -63,17 +66,18 @@
     margin-bottom:10px;
   }
   h1{
-    font-size:28px;
+    font-size:clamp(22px, 4.4vw, 28px);
     font-weight:700;
     margin:0 0 8px;
     letter-spacing:-0.01em;
     color:var(--paper);
+    line-height:1.2;
   }
   .sub{
     font-size:14.5px;
     color:#a89f8f;
     line-height:1.5;
-    max-width:56ch;
+    max-width:62ch;
   }
 
   .tabs{
@@ -85,7 +89,7 @@
   .tab{
     font-family:'JetBrains Mono', monospace;
     font-size:12px;
-    padding:10px 14px;
+    padding:11px 14px;
     border-radius:8px;
     border:1px solid var(--line);
     background:var(--card);
@@ -93,6 +97,9 @@
     cursor:pointer;
     transition:all .15s ease;
     letter-spacing:0.02em;
+    flex:1 1 auto;
+    text-align:center;
+    white-space:nowrap;
   }
   .tab:hover{ border-color:var(--amber); color:var(--paper); }
   .tab.active{
@@ -106,7 +113,8 @@
     background:var(--card);
     border:1px solid var(--line);
     border-radius:var(--radius);
-    padding:22px;
+    padding:clamp(16px, 4vw, 22px);
+    width:100%;
   }
 
   /* intro state */
@@ -182,11 +190,12 @@
     margin-bottom:10px;
   }
   .q-text{
-    font-size:17px;
+    font-size:clamp(15px, 3.6vw, 17px);
     line-height:1.45;
     color:var(--paper);
     margin-bottom:18px;
     font-weight:500;
+    word-wrap:break-word;
   }
   .q-text code{
     font-family:'JetBrains Mono', monospace;
@@ -207,15 +216,18 @@
     display:flex;
     align-items:flex-start;
     gap:11px;
-    padding:12px 14px;
+    padding:13px 14px;
     border-radius:8px;
     border:1px solid var(--line);
     background:var(--card-2);
     cursor:pointer;
     font-size:14px;
-    line-height:1.4;
+    line-height:1.45;
     color:#d8d0c2;
     transition:border-color .12s ease, background .12s ease;
+    min-height:44px;
+    word-wrap:break-word;
+    -webkit-tap-highlight-color:transparent;
   }
   .opt:hover:not(.locked){ border-color:var(--amber); }
   .opt .tag{
@@ -264,6 +276,8 @@
     display:flex;
     justify-content:space-between;
     align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
   }
   .next-btn{
     font-family:'JetBrains Mono', monospace;
@@ -271,13 +285,14 @@
     background:var(--sage);
     color:#1c1a17;
     border:none;
-    padding:11px 18px;
+    padding:12px 18px;
     border-radius:8px;
     cursor:pointer;
     font-weight:700;
     opacity:0.4;
     pointer-events:none;
     transition:opacity .15s ease, filter .15s ease;
+    min-height:44px;
   }
   .next-btn.enabled{ opacity:1; pointer-events:auto; }
   .next-btn:hover.enabled{ filter:brightness(1.08); }
@@ -332,10 +347,11 @@
   .retry-btn, .switch-btn{
     font-family:'JetBrains Mono', monospace;
     font-size:12.5px;
-    padding:10px 16px;
+    padding:12px 16px;
     border-radius:8px;
     cursor:pointer;
     font-weight:600;
+    min-height:44px;
   }
   .retry-btn{ background:var(--amber); color:#1c1a17; border:none; }
   .switch-btn{ background:transparent; color:#b9b0a0; border:1px solid var(--line); }
@@ -349,9 +365,36 @@
     margin-top:34px;
   }
 
+  /* ===== Tablet & below ===== */
+  @media (max-width:768px){
+    .wrap{ padding-top:26px; padding-bottom:60px; }
+    header{ margin-bottom:20px; padding-bottom:16px; }
+    .panel{ border-radius:8px; }
+    .meta-row{ gap:12px 18px; }
+  }
+
+  /* ===== Phones ===== */
   @media (max-width:520px){
+    .wrap{ padding-left:14px; padding-right:14px; }
     .score-big{ font-size:40px; }
     .q-text{ font-size:15.5px; }
+    .tabs{ gap:6px; }
+    .tab{ flex:1 1 calc(50% - 6px); font-size:11.5px; padding:10px 8px; }
+    .start-btn{ width:100%; text-align:center; }
+    .nav-row{ flex-direction:column-reverse; align-items:stretch; }
+    .next-btn{ width:100%; text-align:center; }
+    .skip-note{ text-align:center; }
+    .btn-row{ flex-direction:column; }
+    .retry-btn, .switch-btn{ width:100%; text-align:center; }
+    .opt .tag{ width:22px; height:22px; }
+  }
+
+  /* ===== Very small phones ===== */
+  @media (max-width:360px){
+    h1{ font-size:20px; }
+    .q-text{ font-size:14.5px; }
+    .opt{ font-size:13px; padding:11px 12px; }
+    .score-big{ font-size:34px; }
   }
 </style>
 </head>
@@ -472,12 +515,10 @@ const QUIZ_SETS = {
   },
   overall: {
     label: "Set 4 · Whole Course",
-    title: "Whole Course — Vibe Coding to Agentic Engineer",
-    desc: "Cross-week connective tissue: the instructor, the 3-week roadmap, Yegge's 8 Stages mapped across weeks, the three capstones, and the big recurring ideas.",
+    title: "Whole Course — Cross-Week Concepts",
+    desc: "Integrative questions spanning all three weeks: how the material connects, the arc from vibe coding to agentic engineering, and the three capstone builds. No instructor trivia — course content only.",
     questions: [
-      {q:"Who is the instructor of this course?", opts:["Andrej Karpathy","Steve Yegge","Ed Donner","Simon Willison"], a:2, e:"Ed Donner, co-founder and CTO of Nebula.io, teaches the course."},
-      {q:"Which AI startup did the instructor found that was acquired in 2021?", opts:["Untappd","Nebula.io","OpenRouter","LegalDoc AI"], a:0, e:"Ed Donner founded Untappd, acquired in 2021, before co-founding Nebula.io."},
-      {q:"Where did the instructor spend the majority of his earlier career, eventually as Managing Director leading 300 technologists?", opts:["Google","J.P. Morgan","Microsoft","Goldman Sachs"], a:1, e:"He spent the bulk of his career at J.P. Morgan across London, Tokyo, and New York."},
+      {q:"Which sequence correctly describes the course's overall arc across the three weeks?", opts:["Agentic Engineering → Vibe Engineering → Vibe Coding","Vibe Coding → Vibe Engineering → Agentic Engineering","Vibe Engineering → Agentic Engineering → Vibe Coding","All three weeks cover identical material at increasing speed"], a:1, e:"The course moves from informal IDE-based Vibe Coding (Week 1) to disciplined CLI-based Vibe Engineering (Week 2) to multi-agent Agentic Engineering (Week 3)."},
       {q:"Which week of the course focuses on IDE-based AI assistants (Cursor, Copilot, Codex, Antigravity)?", opts:["Week 1","Week 2","Week 3","All three equally"], a:0, e:"Week 1: 'Vibe Coding for Fun and Profit' — IDE tools and foundational concepts."},
       {q:"Which week transitions to CLI-based tooling (Claude Code, OpenCode), MCP, Skills, Plugins, and Jira integration?", opts:["Week 1","Week 2","Week 3","None — that's covered in Week 1"], a:1, e:"Week 2: 'Vibe Engineering' — professional-grade CLI tooling and the Big Three extensibility model."},
       {q:"Which week covers sub-agents, hooks, sandboxing, and multi-agent swarm orchestration?", opts:["Week 1","Week 2","Week 3","It's spread evenly across all three"], a:2, e:"Week 3: 'Agentic Engineering as an Expert' — the most advanced material in the course."},
@@ -485,6 +526,8 @@ const QUIZ_SETS = {
       {q:"Which stage of Yegge's framework does Week 2 map onto?", opts:["Stage 4","Stage 5 (CLI Single Agent)","Stage 6","Stage 8"], a:1, e:"Week 2 is a deep dive into Stage 5: terminal-based agents like Claude Code running fully autonomously."},
       {q:"Which stages does Week 3 map onto?", opts:["Stages 1 through 3","Stages 4 and 5","Stages 6, 7, and 8","Only Stage 8"], a:2, e:"Week 3 covers Stage 6 (Multi-Agent CLI), 7 (Massive Multi-Agent Management), and 8 (Hierarchical Orchestration)."},
       {q:"What is the common concept behind AGENTS.md, claude.md, and gemini.md across the whole course?", opts:["They're unrelated, tool-specific config formats with no shared purpose","Each is that tool's version of the same idea: a markdown rules/context file read into the agent's context window","Only AGENTS.md is real; the others are course exercises","They only apply to Week 3 sub-agents"], a:1, e:"Same underlying concept — persistent project rules in markdown — with different filenames per platform (Cursor/Codex/Copilot vs Claude Code vs Antigravity)."},
+      {q:"The 'Ralph Loop' pattern introduced in Week 2 directly sets up which Week 3 capability?", opts:["Static site hosting","Autonomous multi-hour/overnight agent runs where test failures feed back into the loop automatically","IDE plugin marketplaces","CSS layout debugging"], a:1, e:"Ralph Loops (test-fix-repeat automation) scale up into the longer-running, higher-autonomy sandboxed and swarm workflows explored in Week 3."},
+      {q:"How does the permission/safety story evolve across the three weeks?", opts:["It stays exactly the same throughout","Manual approval prompts (Week 1 IDE) → CLI flags like --dangerously-skip-permissions and --allowed-tools (Week 2) → sandbox isolation and hook exit codes (Week 3)","Permissions are only discussed in Week 3","Later weeks remove all safety mechanisms entirely"], a:1, e:"Autonomy scales up across the course, but each stage pairs it with a corresponding control mechanism — approval prompts, then flags, then sandboxes and hooks."},
       {q:"What was the Week 1 capstone build?", opts:["A commercial AI-assisted Kanban task management app","LegalDoc AI, a legal document SaaS platform","FiNALLY, a multi-agent trading app","A personal portfolio site with a digital twin chatbot"], a:0, e:"Week 1 closed with a full-stack Kanban app (FastAPI, Next.js, Docker, OpenRouter AI assistant). Note: the digital twin portfolio was a Day 4 exercise, not the final capstone."},
       {q:"What was the Week 2 capstone build?", opts:["A 3D first-person shooter","LegalDoc AI — an automated legal document generator SaaS platform","A Kanban board","A Telegram/WhatsApp AI sidekick"], a:1, e:"Week 2 culminated in LegalDoc AI, using FastAPI, Next.js, and Cerebras for ultra-fast document generation."},
       {q:"What was the Week 3 capstone build?", opts:["LegalDoc AI","A Kanban board","FiNALLY — a multi-agent trading platform","OpenClaw messaging bot"], a:2, e:"Week 3's capstone is FiNALLY, a multi-agent trading platform built via sub-agents, GSD, and Gastown."},
