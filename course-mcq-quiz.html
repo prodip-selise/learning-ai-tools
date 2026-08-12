@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Engineering — Self-Test Quiz Bank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --amber:#c98a3e;
+    --amber-bright:#e0a75e;
+    --sage:#7f9b7c;
+    --sage-dim:#5f7a5d;
+    --steel:#4b5b66;
+    --ink:#1c1a17;
+    --paper:#f4efe6;
+    --paper-dim:#eae3d6;
+    --card:#211f1b;
+    --card-2:#2a2722;
+    --line:#3a352d;
+    --good:#7f9b7c;
+    --bad:#c15f4a;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(201,138,62,0.08), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(127,155,124,0.07), transparent 60%),
+      var(--ink);
+    color:var(--paper);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    position:relative;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{
+    position:relative;
+    z-index:1;
+    max-width:760px;
+    margin:0 auto;
+    padding:36px 20px 80px;
+  }
+  header{
+    margin-bottom:28px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:20px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--amber-bright);
+    margin-bottom:10px;
+  }
+  h1{
+    font-size:28px;
+    font-weight:700;
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+    color:var(--paper);
+  }
+  .sub{
+    font-size:14.5px;
+    color:#a89f8f;
+    line-height:1.5;
+    max-width:56ch;
+  }
+
+  .tabs{
+    display:flex;
+    gap:8px;
+    margin:24px 0 22px;
+    flex-wrap:wrap;
+  }
+  .tab{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:10px 14px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:#b9b0a0;
+    cursor:pointer;
+    transition:all .15s ease;
+    letter-spacing:0.02em;
+  }
+  .tab:hover{ border-color:var(--amber); color:var(--paper); }
+  .tab.active{
+    background:linear-gradient(180deg, rgba(201,138,62,0.18), rgba(201,138,62,0.06));
+    border-color:var(--amber);
+    color:var(--amber-bright);
+  }
+  .tab .cnt{opacity:.6; margin-left:6px;}
+
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px;
+  }
+
+  /* intro state */
+  .intro-block{ text-align:left; }
+  .intro-block h2{
+    font-size:20px;
+    margin:0 0 6px;
+    color:var(--paper);
+  }
+  .intro-block p{
+    font-size:13.5px;
+    color:#a89f8f;
+    line-height:1.55;
+    margin:0 0 20px;
+  }
+  .meta-row{
+    display:flex;
+    gap:18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:#8f8676;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  .meta-row span b{ color:var(--sage); font-weight:600; }
+  .start-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.03em;
+    background:var(--amber);
+    color:#1c1a17;
+    border:none;
+    padding:12px 20px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:700;
+    transition:filter .15s ease, transform .1s ease;
+  }
+  .start-btn:hover{ filter:brightness(1.08); }
+  .start-btn:active{ transform:translateY(1px); }
+
+  /* quiz state */
+  .progress-wrap{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .progress-track{
+    flex:1;
+    height:5px;
+    background:var(--line);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--sage-dim), var(--sage));
+    transition:width .25s ease;
+  }
+  .progress-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:#8f8676;
+    white-space:nowrap;
+  }
+  .q-index{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    color:var(--amber-bright);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .q-text{
+    font-size:17px;
+    line-height:1.45;
+    color:var(--paper);
+    margin-bottom:18px;
+    font-weight:500;
+  }
+  .q-text code{
+    font-family:'JetBrains Mono', monospace;
+    background:var(--card-2);
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:0.86em;
+    color:var(--amber-bright);
+    border:1px solid var(--line);
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:9px;
+    margin-bottom:18px;
+  }
+  .opt{
+    display:flex;
+    align-items:flex-start;
+    gap:11px;
+    padding:12px 14px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--card-2);
+    cursor:pointer;
+    font-size:14px;
+    line-height:1.4;
+    color:#d8d0c2;
+    transition:border-color .12s ease, background .12s ease;
+  }
+  .opt:hover:not(.locked){ border-color:var(--amber); }
+  .opt .tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:#8f8676;
+    border:1px solid var(--line);
+    border-radius:5px;
+    width:20px; height:20px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    margin-top:1px;
+  }
+  .opt.selected{ border-color:var(--amber); background:rgba(201,138,62,0.10); }
+  .opt.correct{ border-color:var(--good); background:rgba(127,155,124,0.14); }
+  .opt.correct .tag{ background:var(--good); color:#1c1a17; border-color:var(--good); }
+  .opt.incorrect{ border-color:var(--bad); background:rgba(193,95,74,0.12); }
+  .opt.incorrect .tag{ background:var(--bad); color:#1c1a17; border-color:var(--bad); }
+  .opt.locked{ cursor:default; }
+
+  .feedback{
+    display:none;
+    font-size:13px;
+    line-height:1.55;
+    padding:13px 14px;
+    border-radius:8px;
+    margin-bottom:18px;
+    border:1px solid var(--line);
+  }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background:rgba(127,155,124,0.10); border-color:var(--good); color:#c9d8c6; }
+  .feedback.no{ background:rgba(193,95,74,0.10); border-color:var(--bad); color:#e6c9c1; }
+  .feedback .lbl{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:5px;
+    font-weight:700;
+  }
+  .feedback.ok .lbl{ color:var(--good); }
+  .feedback.no .lbl{ color:var(--bad); }
+
+  .nav-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .next-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    background:var(--sage);
+    color:#1c1a17;
+    border:none;
+    padding:11px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:700;
+    opacity:0.4;
+    pointer-events:none;
+    transition:opacity .15s ease, filter .15s ease;
+  }
+  .next-btn.enabled{ opacity:1; pointer-events:auto; }
+  .next-btn:hover.enabled{ filter:brightness(1.08); }
+  .skip-note{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:#6f6858;
+  }
+
+  /* results state */
+  .results h2{
+    font-size:22px;
+    margin:0 0 4px;
+  }
+  .score-big{
+    font-family:'JetBrains Mono', monospace;
+    font-size:52px;
+    font-weight:700;
+    color:var(--amber-bright);
+    line-height:1;
+    margin:14px 0 4px;
+  }
+  .score-sub{
+    font-size:13px;
+    color:#a89f8f;
+    margin-bottom:22px;
+  }
+  .score-sub b{ color:var(--sage); }
+  .review-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin:20px 0 24px;
+  }
+  .review-item{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 14px;
+    font-size:12.5px;
+    line-height:1.5;
+    background:var(--card-2);
+  }
+  .review-item .rq{ color:#d8d0c2; margin-bottom:5px; }
+  .review-item .ra{ font-family:'JetBrains Mono', monospace; font-size:11.5px; }
+  .review-item .ra.wrong{ color:var(--bad); }
+  .review-item .ra.right{ color:var(--good); }
+  .btn-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .retry-btn, .switch-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    padding:10px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  .retry-btn{ background:var(--amber); color:#1c1a17; border:none; }
+  .switch-btn{ background:transparent; color:#b9b0a0; border:1px solid var(--line); }
+  .switch-btn:hover{ border-color:var(--amber); color:var(--paper); }
+
+  footer{
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:#5c5648;
+    margin-top:34px;
+  }
+
+  @media (max-width:520px){
+    .score-big{ font-size:40px; }
+    .q-text{ font-size:15.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">// AI Coder Course — Self-Test Bank</div>
+    <h1>Team Quiz: Vibe Coding → Vibe Engineering → Agentic Engineering</h1>
+    <div class="sub">Three self-contained multiple-choice sets, one per course week. Pick a set, answer at your own pace, get instant feedback on every question, and see a review of anything missed at the end.</div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="panel" id="panel"></div>
+
+  <footer>Score is not saved anywhere — refresh or switch sets to reset.</footer>
+</div>
+
+<script>
+const QUIZ_SETS = {
+  w1: {
+    label: "Set 1 · Week 1",
+    title: "Week 1 — Vibe Coding for Fun and Profit",
+    desc: "IDE-based tools, LLM fundamentals, agents.md, Steve Yegge's 8 Stages, and the Kanban MVP capstone.",
+    questions: [
+      {q:"Who is credited with coining the term \u201Cvibe coding\u201D?", opts:["Simon Willison","Andrej Karpathy","Steve Yegge","Ed Donner"], a:1, e:"Karpathy coined 'vibe coding'; Simon Willison later coined 'vibe engineering' for the disciplined, accountable variant."},
+      {q:"Simon Willison's term for disciplined, production-grade AI-assisted development (as opposed to informal prototyping) is:", opts:["Prompt Engineering","Vibe Engineering","Agentic Coding","Context Engineering"], a:1, e:"Vibe Engineering is the professional-grade evolution of vibe coding, covered as the Week 2 transition."},
+      {q:"In Steve Yegge's 8 Stages of AI Coding, Stage 3 is:", opts:["Chat & Autocomplete","Sidebar Assistant with approval","YOLO Mode in IDE (auto-accept all changes)","CLI Single Agent"], a:2, e:"Stage 3 is automatically accepting all sidebar agent changes without manual approval."},
+      {q:"Which stage in Yegge's framework involves manually coordinating 10+ parallel agents?", opts:["Stage 5","Stage 6","Stage 7","Stage 8"], a:2, e:"Stage 7 is 'Massive Multi-Agent Management' — manual coordination of 10 or more parallel agents."},
+      {q:"Per the course, which two stages represent the 'sweet spot' for delivering production-ready, reliable enterprise software today?", opts:["Stages 1 and 2","Stages 3 and 4","Stages 5 and 6","Stages 7 and 8"], a:2, e:"Stage 5 (CLI Single Agent) and Stage 6 (Multi-Agent CLI) were called out as the current sweet spot."},
+      {q:"The course's working definition of an AI Agent is:", opts:["A chatbot with memory","An LLM running tools in a loop to achieve a goal","Any program that calls an API","A model fine-tuned on code"], a:1, e:"'An AI Agent is an LLM running tools in a loop to achieve a goal' — combining Tool Calling and Loops."},
+      {q:"What is the standard project-context markdown filename used by Cursor, Codex, and GitHub Copilot?", opts:["<code>AGENTS.md</code>","<code>claude.md</code>","<code>gemini.md</code>","<code>context.md</code>"], a:0, e:"Cursor/Codex/Copilot converge on AGENTS.md as the de facto standard."},
+      {q:"Claude Code's equivalent of AGENTS.md is named:", opts:["<code>rules.md</code>","<code>claude.md</code>","<code>anthropic.md</code>","<code>skills.md</code>"], a:1, e:"Claude Code uses claude.md; Antigravity uses gemini.md; the concept is the same across tools."},
+      {q:"When an AGENTS.md file sits in a subdirectory, when is it loaded into context?", opts:["Always, for every task in the repo","Only when the agent works on files in that subdirectory (or deeper)","Never — only root-level files are read","Only on the first run of the session"], a:1, e:"Nested AGENTS.md files load only when the agent is working inside that folder, and rules there override the root file."},
+      {q:"According to the course, LLMs are generally more coherent at following:", opts:["Negative constraints ('never do X')","Positive framing ('always do X')","Neither — framing has no effect","Only numbered instructions"], a:1, e:"The course stresses positive framing over long lists of negatives, since models handle 'should do' more reliably than 'should not do'."},
+      {q:"What is the approximate context window size stated for Claude Sonnet 4.5 / Opus 4.5?", opts:["100,000 tokens","200,000 tokens","400,000 tokens","1,000,000 tokens"], a:1, e:"Claude Sonnet 4.5 / Opus 4.5 was listed at 200,000 tokens, vs GPT 5.2 at 400K and Gemini 3 Pro at 1M."},
+      {q:"Which model's context window was cited at roughly 1,000,000 tokens?", opts:["GPT 5.2","Claude Opus 4.5","Gemini 3 Pro (Antigravity)","GLM-4.7"], a:2, e:"Gemini 3 Pro was cited with a million-token context window, a key Antigravity selling point."},
+      {q:"'Compacting' in a CLI coding agent refers to:", opts:["Deleting unused files from the repo","Minifying generated JavaScript","Summarizing prior chat history to free up context space","Compressing images before commit"], a:2, e:"Compacting summarizes conversation history so the agent doesn't hit its context window limit."},
+      {q:"True or false: an LLM retains memory of previous conversations between separate API calls by default.", opts:["True — models are stateful","False — models are stateless; the app resends the full history each call"], a:1, e:"LLMs are stateless. The 'illusion of memory' comes from the application replaying the full transcript each call."},
+      {q:"'Trick 3' in the course's Fundamental LLM Tricks (tools, memory, reasoning, loops) is:", opts:["Memory","Reasoning","Tools (function calling)","Loops"], a:2, e:"Trick 3 is Tools — the LLM emits structured tokens requesting an action, which the wrapper app executes."},
+      {q:"Which of the following is one of the '3 Interaction Surfaces for AI Coding' named in the course?", opts:["Browser extension","CLI (Command Line Interface)","Desktop widget","Voice assistant"], a:1, e:"The three surfaces are IDE, Plugin/Extension, and CLI — with Claude Code and OpenCode as CLI examples."},
+      {q:"In Cursor, what does enabling 'Run Everything Unsandboxed' (YOLO Mode) do?", opts:["Restricts the agent to read-only actions","Allows the agent to create files and run terminal commands without approval prompts","Disables the AI model entirely","Enables cloud-only execution"], a:1, e:"YOLO mode is fully autonomous execution — no manual approval on file edits or shell commands."},
+      {q:"Which is Principle #1 of the course's 'Five Principles for Successful Vibe Coding'?", opts:["Enforce Simplicity","Be the Boss","Verify via Tests","Surgical Incremental Edits"], a:1, e:"'Be the Boss' — maintain architectural control and never let the AI dictate project direction."},
+      {q:"What research finding was cited regarding junior developers who leaned heavily on AI assistance?", opts:["They shipped 10x faster with no downside","They scored significantly lower on comprehension quizzes than those who coded without AI","They wrote more secure code","They needed fewer code reviews"], a:1, e:"Anthropic's research found AI-reliant juniors scored lower on comprehension, motivating the 'own your code' framing."},
+      {q:"The Week 1 capstone project was:", opts:["A 3D first-person shooter","A commercial AI-assisted Kanban task management app","A LegalDoc AI SaaS platform","A multi-agent trading dashboard"], a:1, e:"Week 1 culminated in a full-stack Kanban app with FastAPI, Next.js, Docker, and an OpenRouter-powered AI assistant."},
+      {q:"Which package/API gateway was used to access multiple frontier models (Claude, GPT, Gemini) through one key?", opts:["OpenRouter","LangChain","Cerebras","Vercel AI Gateway"], a:0, e:"OpenRouter served as the unified gateway for accessing 100+ models without separate provider accounts."},
+      {q:"On Day 3 of Week 1, which four tools were compared head-to-head building the same Kanban app?", opts:["Cursor, Copilot, Codex, Antigravity","Claude Code, OpenCode, AMP, Gemini CLI","Cursor, Windsurf, Replit, v0","Copilot, Codex, Claude Code, Cline"], a:0, e:"The Day 3 shootout covered Cursor, GitHub Copilot, OpenAI Codex extension, and Google Antigravity."},
+      {q:"What Cursor feature builds local vector embeddings of your codebase to retrieve relevant files during chat?", opts:["Cursor Rules","Codebase indexing","Auto Run","Plan Mode"], a:1, e:"Cursor's indexing system creates vector embeddings so chat/agent sessions can retrieve relevant files."},
+      {q:"What is the recommended file to exclude large build artifacts (node_modules, dist) from Cursor's indexing?", opts:["<code>.gitignore</code>","<code>.cursorignore</code>","<code>.npmignore</code>","<code>.dockerignore</code>"], a:1, e:".cursorignore keeps indexing fast by excluding large generated directories."},
+      {q:"What does 'zero-shot' generation mean in the context of the Codex Kanban build?", opts:["Generating code with no internet access","A single, highly detailed prompt producing the full app in one pass, no iteration","Using a free-tier model only","Skipping all tests"], a:1, e:"Zero-shot building means one comprehensive prompt yields the whole app without iterative back-and-forth."},
+      {q:"What was the key insight from Karpathy's viral post that motivated the course's title, 'The Missing Manual'?", opts:["AI coding tools are overhyped and ineffective","A new layer of abstraction (agents, MCP, hooks, etc.) arrived with no manual for how to use it","Developers should stop coding manually altogether","Only senior engineers should use AI tools"], a:1, e:"Karpathy described a 'powerful alien tool handed around with no manual' — the course positions itself as that manual."}
+    ]
+  },
+  w2: {
+    label: "Set 2 · Week 2",
+    title: "Week 2 — Vibe Engineering with Claude Code",
+    desc: "Claude Code CLI fundamentals, Ralph Loops, the Big Three (MCP/Skills/Plugins), Jira integration, and the LegalDoc AI SaaS capstone.",
+    questions: [
+      {q:"What is the fundamental distinction drawn at the start of Week 2?", opts:["Frontend vs Backend development","Vibe Coding vs Vibe Engineering","IDE tools vs CLI tools","Free models vs paid models"], a:1, e:"Week 2 marks the transition from informal Vibe Coding to disciplined, production-grade Vibe Engineering."},
+      {q:"Which npm command installs the Claude Code CLI globally?", opts:["<code>npm install claude-code</code>","<code>npm install -g @anthropic-ai/claude-code</code>","<code>npx claude-code init</code>","<code>pip install claude-code</code>"], a:1, e:"The global install command is npm install -g @anthropic-ai/claude-code."},
+      {q:"Which environment variable holds the Anthropic API key for Claude Code authentication?", opts:["<code>CLAUDE_KEY</code>","<code>ANTHROPIC_API_KEY</code>","<code>CLAUDE_API_TOKEN</code>","<code>AI_API_KEY</code>"], a:1, e:"export ANTHROPIC_API_KEY=sk-ant-... is used to authenticate the CLI."},
+      {q:"What flag launches Claude Code in fully autonomous 'YOLO mode', skipping permission prompts?", opts:["<code>--yolo</code>","<code>--auto-run</code>","<code>--dangerously-skip-permissions</code>","<code>--no-confirm</code>"], a:2, e:"claude --dangerously-skip-permissions bypasses the standard approval prompts."},
+      {q:"Which command bootstraps a new or existing repo by scanning structure and detecting package managers?", opts:["<code>claude init</code>","<code>claude setup</code>","<code>claude scan</code>","<code>claude bootstrap</code>"], a:0, e:"claude init analyzes the directory, detects npm/pnpm/pip/uv/cargo, and generates initial context."},
+      {q:"Which slash command compresses/summarizes conversation memory when nearing the context limit?", opts:["<code>/clear</code>","<code>/compact</code>","<code>/bug</code>","<code>/config</code>"], a:1, e:"/compact compresses conversation memory; /clear fully resets session state instead."},
+      {q:"What does the <code>/rewind</code> command provide?", opts:["A summary of token usage","A visual timeline of tool calls/edits to roll the workspace back to a checkpoint","A list of installed MCP servers","A diff of the last commit only"], a:1, e:"/rewind shows every tool invocation, file edit, and shell command so you can revert to any prior checkpoint."},
+      {q:"OpenCode is best described as:", opts:["A paid-only Anthropic product","An open-source terminal coding agent that can connect to free/open-weight models like GLM 4.7 or DeepSeek R1","A VS Code extension only, no CLI","A code review bot for GitHub PRs"], a:1, e:"OpenCode mirrors Claude Code's capabilities while connecting to any LLM provider, including free/open-weight models."},
+      {q:"A 'Ralph Loop' is:", opts:["A manual step-by-step review checklist","An automated loop that runs an agent against a test suite, feeding failures back until tests pass","A Git branching strategy","A type of context compaction algorithm"], a:1, e:"Ralph Loops wrap agent + test execution in a while-loop, feeding failing output back until exit code 0."},
+      {q:"What are the 'Big Three' extensibility building blocks of Claude Code introduced on Day 3?", opts:["Plugins, Themes, Extensions","MCP, Skills, Plugins","Hooks, Sub-agents, Loops","CLI, IDE, Web"], a:1, e:"MCP (protocol servers), Skills (markdown instructions), and Plugins (bundled packages) form the Big Three."},
+      {q:"MCP stands for:", opts:["Multi-Client Protocol","Model Context Protocol","Managed Command Pipeline","Model Configuration Package"], a:1, e:"Model Context Protocol — the open standard connecting agents to external tools/data sources over stdio or SSE."},
+      {q:"Where do Claude Code Custom Skills live by convention?", opts:["<code>.claude/skills/*.md</code>","<code>.claude/mcp.json</code>","<code>skills/plugin.json</code>","<code>.claudecode/config.json</code>"], a:0, e:"Skills are lightweight markdown files placed in .claude/skills/."},
+      {q:"A Plugin in the Claude Code ecosystem is best described as:", opts:["A single markdown instruction file","A JSON-RPC protocol server for live data access","A bundle of skills, MCP server registrations, rules, and slash commands packaged for distribution","A VS Code-only extension"], a:2, e:"Plugins bundle everything (skills, MCP entries, claude.md rules, commands) into one installable package, defined via plugin.json."},
+      {q:"Per the Day 3 decision matrix, adding a connector to an external database should use:", opts:["A Skill","An MCP Server","A Plugin","A hook"], a:1, e:"Rule: external API/database access -> build an MCP Server."},
+      {q:"Per the same decision matrix, a project-specific prompt or code pattern should be implemented as:", opts:["An MCP Server","A Skill","A Plugin Marketplace listing","A GitHub Action"], a:1, e:"Rule: project-specific prompt/pattern -> write a Skill in .claude/skills/."},
+      {q:"Distributing a full toolchain across a 100-person engineering team should use:", opts:["Individual Skills per developer","A single shared MCP server only","The Plugin Marketplace","Manual claude.md copy-paste"], a:2, e:"Rule: team-wide distribution -> publish via the Plugin Marketplace."},
+      {q:"Which MCP server was used to look up up-to-date framework documentation (e.g. Next.js 15, FastAPI) in real time?", opts:["Context7","Polygon.io","GitHub MCP Server","Jira MCP Server"], a:0, e:"Context7 indexes technical documentation for real-time API lookups during a session."},
+      {q:"Which MCP server was configured to fetch live stock prices and financial statements?", opts:["Context7","Polygon.io","Cerebras","Sprites.dev"], a:1, e:"The Polygon.io MCP server provided real-time and historical market data inside the terminal."},
+      {q:"What command checks the connection/authentication status of registered MCP servers?", opts:["<code>/mcp status</code>","<code>/config check</code>","<code>claude verify</code>","<code>/plugin list</code>"], a:0, e:"/mcp status is used to debug MCP server connections and auth tokens."},
+      {q:"What was the name of the Week 2 capstone SaaS platform built with Claude Code?", opts:["FiNALLY","LegalDoc AI","TaskFlow Pro","Trader Workstation"], a:1, e:"LegalDoc AI — an automated legal document generator built with FastAPI, Next.js, and Cerebras."},
+      {q:"Which ultra-fast inference provider (1,800+ tokens/sec) powered real-time document generation in the capstone?", opts:["Cerebras","Groq","Together AI","Fireworks"], a:0, e:"Cerebras Cloud API served wafer-scale Llama 3.3 70B inference for the speed-critical generation path."},
+      {q:"What was the fallback model if the Cerebras endpoint hit rate limits or needed complex reasoning?", opts:["GPT-4o","Claude 3.5 Sonnet","Gemini 1.5 Pro","DeepSeek R1"], a:1, e:"Fallback logic routed to Claude 3.5 Sonnet on RateLimitError or complex-reasoning edge cases."},
+      {q:"The disciplined 4-step debugging methodology taught on Day 4 is:", opts:["Guess, Patch, Test, Ship","Empirical Log Inspection, Minimal Test Reproduction, Root Cause Justification, Surgical Fix Verification","Read Docs, Ask AI, Copy Fix, Commit","Log, Restart, Retry, Escalate"], a:1, e:"This 4-step method prevents 'fix loops' where an agent randomly patches code without diagnosing the root cause."},
+      {q:"What autonomous pipeline was demonstrated on Day 4, end to end?", opts:["Slack message -> code change -> deploy","Jira ticket -> Claude Code implements -> tests pass -> GitHub PR opened -> Jira updated","Email -> auto-reply -> ticket closed","Figma design -> component generation -> Storybook"], a:1, e:"Claude Code fetched a Jira ticket via MCP, implemented changes, ran tests, opened a PR, and updated the Jira status."},
+      {q:"What GitHub CLI command merges a pull request with squash and deletes the branch?", opts:["<code>gh pr close --squash</code>","<code>gh pr merge 12 --squash --delete-branch</code>","<code>gh pr merge --auto</code>","<code>git merge --squash origin/pr</code>"], a:1, e:"gh pr merge 12 --squash --delete-branch was used for the final capstone merge."},
+      {q:"What comes next after Week 2 concludes, per the course roadmap?", opts:["A return to IDE-only vibe coding","Week 3's focus on multi-agent swarms, sub-agents, hooks, and cloud sandboxes","A certification exam","A break week with no content"], a:1, e:"Week 2 closes by setting up Week 3: Advanced Agentic Engineering with sub-agents, hooks, and orchestration."}
+    ]
+  },
+  w3: {
+    label: "Set 3 · Week 3",
+    title: "Week 3 — Agentic Engineering & Swarm Orchestration",
+    desc: "Sub-agents, hooks, sandboxing, the Agent SDK, and multi-agent orchestration frameworks (GSD vs Gastown vs Agent Teams).",
+    questions: [
+      {q:"Which lecture (and day) covers Sub-Agents & Hooks Architecture as the opening technical topic of Week 3?", opts:["Lecture 64, Day 1","Lecture 71, Day 2","Lecture 79, Day 3","Lecture 82, Day 4"], a:0, e:"Lecture 64 opens Day 1 with Sub-Agents & Hooks Architecture."},
+      {q:"What is the name of the Week 3 multi-agent trading application capstone project?", opts:["LegalDoc AI","FiNALLY","TradeSwarm","Trader Workstation"], a:1, e:"'FiNALLY' is the multi-agent trading app scaffolded starting Lecture 65."},
+      {q:"Day 2 of Week 3 (Lectures 71–76) centers on which broad topic?", opts:["Debugging strategies","Sandboxing and cloud/remote execution","Database migrations","Front-end component libraries"], a:1, e:"Day 2 covers Docker sandboxing, remote/cloud execution, GitHub integration, and third-party cloud sandboxes."},
+      {q:"Which third-party platform is used for cloud/micro-VM sandboxing of Claude Code (Lecture 75)?", opts:["Sprites.dev","Fly.io","Modal","Railway"], a:0, e:"Sprites.dev provides micro-VM sandbox mounting for running Claude Code remotely."},
+      {q:"Lecture 74 is titled 'X Ways to Run Claude Code Remotely' — what is X?", opts:["3","5","7","10"], a:1, e:"'5 Ways to Run Claude Code Remotely: Cloud, Web, Mobile & GitHub.'"},
+      {q:"Which Day 3 lecture (79) covers driving Claude Code programmatically rather than interactively?", opts:["The Claude Agent SDK","OpenClaw","GitHub MCP Server","Ralph Loops"], a:0, e:"Lecture 79 introduces Programmatic Agent Automation via the Claude Agent SDK."},
+      {q:"Claude Cowork, covered in Lecture 80, is positioned as:", opts:["A code-review-only tool","Agentic AI for everyday, non-coding tasks","A replacement for git","A Jira plugin"], a:1, e:"Lecture 80 demos Non-Coding Task Automation using Claude Cowork."},
+      {q:"OpenClaw (Lecture 81) is described as a personal AI sidekick accessible via which messaging platforms?", opts:["Slack & Discord","Telegram & WhatsApp","SMS & Email","Signal & Teams"], a:1, e:"OpenClaw integrates via Telegram and WhatsApp webhook bots."},
+      {q:"Lecture 82, opening Day 4, introduces which topic?", opts:["Peer Agent Swarm Topologies / Claude Code Agent Teams","GSD framework internals","Gastown queue management","Codex vs Claude benchmarks"], a:0, e:"Day 4 opens with Claude Code Agent Teams: Swarms and Orchestration."},
+      {q:"GSD, introduced in Lecture 85, stands for a framework built around:", opts:["General System Design","Spec-driven design meeting multi-agent orchestration ('Get Stuff Done')","Graph-based Skill Discovery","Global State Debugging"], a:1, e:"GSD (Get Stuff Done) pairs spec-driven design with multi-agent orchestration."},
+      {q:"Lecture 86 demonstrates building a trading platform with GSD in roughly how long?", opts:["1 hour","5 hours","2 days","A full week"], a:1, e:"'Building a Trading Platform with Claude GSD: A 5-Hour Deep Dive.'"},
+      {q:"Which framework, introduced on Day 5 (Lecture 88), focuses on massive swarm queue management?", opts:["GSD","Gastown","Agent Teams","OpenClaw"], a:1, e:"Gastown is introduced for orchestrating large swarms of Claude Code agents via queue management."},
+      {q:"What is the playful nickname given to Gastown's parallel concurrent-branch workers (Lecture 89)?", opts:["Swarm Bees","Parallel Polecats","Branch Runners","Chaos Agents"], a:1, e:"'Gastown's Parallel Polecats: Claude Code Agents Build in Chaos' covers concurrent git branch generation."},
+      {q:"Lecture 90's comparison matrix evaluates which three multi-agent orchestrators against each other?", opts:["GSD, Gastown, Claude Agent Teams","OpenCode, AMP, Claude Code","Cursor, Copilot, Codex","Cerebras, Groq, OpenRouter"], a:0, e:"'Gastown vs Claude Agent Teams vs GSD Multi-Agent Orchestrators' is the Day 5 decision-matrix lecture."},
+      {q:"In the Day 5 benchmark shootout (Lecture 91) for the final trader workstation, which tool 'wins'?", opts:["Claude Code","Codex","OpenCode","Antigravity"], a:1, e:"'Codex Wins: Final Trader Workstation with Live Market Data' is the lecture title."},
+      {q:"How many distinct hook events exist in the Claude Code hooks system?", opts:["3","4","5","7"], a:2, e:"Five events: PreToolUse, PostToolUse, UserPromptSubmit, SessionStart, Stop."},
+      {q:"Which exit code from a hook script blocks/halts execution?", opts:["Exit code 0","Exit code 1","Exit code 2","Exit code -1"], a:2, e:"Exit code 2 blocks execution — not exit code 1, a common point of confusion."},
+      {q:"Is the <code>.claude/hooks/</code> directory automatically scanned for hook scripts?", opts:["Yes, any file placed there auto-registers as a hook","No — it's a convention only; hooks must be explicitly registered in settings.json","Only on SessionStart","Only in YOLO mode"], a:1, e:".claude/hooks/ is a naming convention, not an auto-discovery mechanism; registration happens via settings.json."},
+      {q:"Can a Claude Code hook script be any executable, not just a shell/Python script?", opts:["True — any executable is valid","False — only .sh files are supported","False — only Python is supported","True, but only inside a Docker container"], a:0, e:"Hook scripts can be any executable file, not restricted to a specific scripting language."},
+      {q:"Can a <code>.md</code> file be directly executed as a Claude Code hook?", opts:["Yes, markdown files are executable in hooks","No — .md files can't be executed, though a hook script can read one for content","Yes, but only PreToolUse hooks support it","No, hooks cannot reference markdown at all"], a:1, e:".md files aren't executable, but a hook script (e.g. a shell script) can read an .md file's contents as part of its logic."},
+      {q:"What's the key distinction between using <code>additionalContext</code> in a hook versus a deterministic script action?", opts:["There is no difference — both always block execution","<code>additionalContext</code> nudges/suggests to Claude, while a script deterministically executes regardless of the model's judgment","<code>additionalContext</code> only works with PostToolUse","Scripts can only run after SessionStart"], a:1, e:"additionalContext feeds a suggestion into the model's context; a script action runs deterministically outside the model's discretion."},
+      {q:"Lecture 78 (Day 3) on large team codebases focuses on:", opts:["Team Rules & Provenance Governance","Database sharding strategies","Frontend component libraries","CI/CD pipeline YAML syntax"], a:0, e:"'Best Practices for Using Claude Code on Large Team Codebases' centers on team rules and provenance governance."},
+      {q:"Lecture 73 (Day 2) covers setting up Claude Code Sandbox integration with which platform?", opts:["Jira","GitHub","Slack","Polygon.io"], a:1, e:"'Setting Up Claude Code Sandbox & GitHub Integration' covers CI/CD & GitHub Actions runners."},
+      {q:"Which Day 1 lecture (70) covers building and distributing custom Claude Code plugins?", opts:["Lecture 66","Lecture 68","Lecture 70","Lecture 72"], a:2, e:"Lecture 70: 'Building Custom Claude Code Plugins and Marketplaces' — Plugin Packaging & Distribution."},
+      {q:"What is the overarching theme that ties all of Week 3 together, per the course structure?", opts:["IDE tooling comparisons","Agentic Engineering: sub-agents, hooks, sandboxing, and multi-agent swarm orchestration","Prompt engineering basics","Frontend design systems"], a:1, e:"Week 3's advanced curriculum is Agentic Engineering and Swarm Orchestration — the capstone of the 3-week arc."}
+    ]
+  }
+};
+
+let currentSet = null;
+let currentIndex = 0;
+let score = 0;
+let answered = [];
+let missed = [];
+
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+  Object.keys(QUIZ_SETS).forEach(key=>{
+    const set = QUIZ_SETS[key];
+    const btn = document.createElement('div');
+    btn.className = 'tab' + (currentSet === key ? ' active' : '');
+    btn.innerHTML = `${set.label} <span class="cnt">${set.questions.length}q</span>`;
+    btn.onclick = () => selectSet(key);
+    tabsEl.appendChild(btn);
+  });
+}
+
+function selectSet(key){
+  currentSet = key;
+  currentIndex = 0;
+  score = 0;
+  answered = [];
+  missed = [];
+  renderTabs();
+  renderIntro();
+}
+
+function renderIntro(){
+  const set = QUIZ_SETS[currentSet];
+  const panel = document.getElementById('panel');
+  panel.innerHTML = `
+    <div class="intro-block">
+      <h2>${set.title}</h2>
+      <p>${set.desc}</p>
+      <div class="meta-row">
+        <span><b>${set.questions.length}</b> questions</span>
+        <span>Instant feedback per question</span>
+        <span>Score + review at the end</span>
+      </div>
+      <button class="start-btn" onclick="startQuiz()">Start Set →</button>
+    </div>
+  `;
+}
+
+function startQuiz(){
+  currentIndex = 0;
+  score = 0;
+  answered = [];
+  missed = [];
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const set = QUIZ_SETS[currentSet];
+  const q = set.questions[currentIndex];
+  const panel = document.getElementById('panel');
+  const pct = Math.round((currentIndex) / set.questions.length * 100);
+
+  const optsHtml = q.opts.map((opt, i) => `
+    <div class="opt" data-idx="${i}" onclick="selectOption(${i})">
+      <span class="tag">${String.fromCharCode(65+i)}</span>
+      <span>${opt}</span>
+    </div>
+  `).join('');
+
+  panel.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label">${currentIndex+1} / ${set.questions.length}</div>
+    </div>
+    <div class="q-index">Question ${currentIndex+1}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="options" id="options">${optsHtml}</div>
+    <div class="feedback" id="feedback"></div>
+    <div class="nav-row">
+      <span class="skip-note">Score so far: ${score}/${answered.length}</span>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">${currentIndex === set.questions.length - 1 ? 'See results →' : 'Next question →'}</button>
+    </div>
+  `;
+}
+
+function selectOption(idx){
+  const set = QUIZ_SETS[currentSet];
+  const q = set.questions[currentIndex];
+  const optionsEl = document.getElementById('options');
+  if(optionsEl.dataset.locked === 'true') return;
+  optionsEl.dataset.locked = 'true';
+
+  const opts = optionsEl.querySelectorAll('.opt');
+  opts.forEach(o => o.classList.add('locked'));
+
+  const correct = idx === q.a;
+  opts[idx].classList.add(correct ? 'correct' : 'incorrect');
+  if(!correct){ opts[q.a].classList.add('correct'); }
+
+  answered.push(currentIndex);
+  if(correct){ score++; }
+  else { missed.push({q: q.q, correct: q.opts[q.a], picked: q.opts[idx]}); }
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (correct ? 'ok' : 'no');
+  fb.innerHTML = `<span class="lbl">${correct ? 'Correct' : 'Not quite'}</span>${q.e}`;
+
+  document.getElementById('nextBtn').classList.add('enabled');
+  const skipNote = document.querySelector('.skip-note');
+  if(skipNote) skipNote.textContent = `Score so far: ${score}/${answered.length}`;
+}
+
+function nextQuestion(){
+  const set = QUIZ_SETS[currentSet];
+  if(currentIndex < set.questions.length - 1){
+    currentIndex++;
+    renderQuestion();
+  } else {
+    renderResults();
+  }
+}
+
+function renderResults(){
+  const set = QUIZ_SETS[currentSet];
+  const total = set.questions.length;
+  const pct = Math.round(score/total*100);
+  const panel = document.getElementById('panel');
+
+  let missedHtml = '';
+  if(missed.length){
+    missedHtml = `<div class="review-list">` + missed.map(m => `
+      <div class="review-item">
+        <div class="rq">${m.q}</div>
+        <div class="ra wrong">✗ You picked: ${m.picked}</div>
+        <div class="ra right">✓ Correct: ${m.correct}</div>
+      </div>
+    `).join('') + `</div>`;
+  }
+
+  panel.innerHTML = `
+    <div class="results">
+      <h2>${set.title.split('—')[0].trim()} — Complete</h2>
+      <div class="score-big">${score}/${total}</div>
+      <div class="score-sub"><b>${pct}%</b> correct${missed.length ? ` — ${missed.length} to review below` : ' — clean sweep'}</div>
+      ${missedHtml}
+      <div class="btn-row">
+        <button class="retry-btn" onclick="startQuiz()">Retry this set</button>
+        <button class="switch-btn" onclick="renderIntro()">Back to overview</button>
+      </div>
+    </div>
+  `;
+}
+
+// init
+selectSet('w1');
+</script>
+</body>
+</html>
