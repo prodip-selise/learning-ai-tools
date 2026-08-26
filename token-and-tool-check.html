@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="An interactive 30-question checkpoint mixing single-select and multi-select questions on AI coding agents and how LLMs actually work.">
+<title>Token &amp; Tool Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,440;9..144,600;9..144,760&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  /* ============ Design tokens ============ */
+  :root{
+    --bg:          #F4F5F8;
+    --surface:     #FFFFFF;
+    --surface-2:   #EDEFF4;
+    --border:      #E1E4EB;
+    --text:        #14161B;
+    --text-soft:   #676D79;
+    --accent:      #C4690E;
+    --accent-soft: #FBEADA;
+    --accent-2:      #0E7C71;
+    --accent-2-soft: #DCF0EC;
+    --good:        #1F8A3B;
+    --good-bg:     #E4F5E8;
+    --bad:         #C4432B;
+    --bad-bg:      #FBE7E1;
+    --shadow:      rgba(20,22,28,0.10);
+    --shadow-lg:   rgba(20,22,28,0.16);
+    --radius-lg:   18px;
+    --radius-md:   12px;
+    --radius-sm:   8px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:          #101216;
+      --surface:     #191B21;
+      --surface-2:   #21242B;
+      --border:      #2C2F38;
+      --text:        #EEEEF1;
+      --text-soft:   #9298A4;
+      --accent:      #E8A34E;
+      --accent-soft: #362A17;
+      --accent-2:      #4FC2B3;
+      --accent-2-soft: #143330;
+      --good:        #6FCB7B;
+      --good-bg:     #17281B;
+      --bad:         #E9876F;
+      --bad-bg:      #301C18;
+      --shadow:      rgba(0,0,0,0.35);
+      --shadow-lg:   rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:          #101216;
+    --surface:     #191B21;
+    --surface-2:   #21242B;
+    --border:      #2C2F38;
+    --text:        #EEEEF1;
+    --text-soft:   #9298A4;
+    --accent:      #E8A34E;
+    --accent-soft: #362A17;
+    --accent-2:      #4FC2B3;
+    --accent-2-soft: #143330;
+    --good:        #6FCB7B;
+    --good-bg:     #17281B;
+    --bad:         #E9876F;
+    --bad-bg:      #301C18;
+    --shadow:      rgba(0,0,0,0.35);
+    --shadow-lg:   rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important;}
+  }
+
+  html,body{margin:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    min-height:100vh;
+    padding-bottom:96px;
+  }
+  h1,h2{ text-wrap:balance; }
+  .brand{ font-family:"Fraunces", Georgia, serif; font-optical-sizing:auto; letter-spacing:-0.01em; }
+  a{color:var(--accent-2);}
+  button{ font-family:inherit; }
+
+  /* ============ Header ============ */
+  header.app{
+    position:sticky; top:0; z-index:20;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+  }
+  .topline{ height:3px; width:100%; background:var(--surface-2); overflow:hidden; }
+  .topline-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); transition:width .4s cubic-bezier(.4,0,.2,1); }
+
+  .head-row{
+    max-width:720px; margin:0 auto;
+    padding:14px 22px;
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+  }
+  .head-row h1{ font-size:1.28rem; font-weight:600; margin:0; }
+  .head-actions{ display:flex; align-items:center; gap:10px; }
+  .chip-btn{
+    font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.03em;
+    padding:7px 12px; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-soft); cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .chip-btn:hover{ background:var(--surface-2); color:var(--text); }
+  .chip-btn .arrow{ transition:transform .2s ease; display:inline-block; }
+  .chip-btn[aria-expanded="true"] .arrow{ transform:rotate(180deg); }
+  .score-chip{
+    font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--text-soft);
+    white-space:nowrap; font-variant-numeric:tabular-nums;
+  }
+
+  .map-panel{
+    max-width:720px; margin:0 auto; padding:0 22px 16px;
+  }
+  .map-grid{
+    display:grid; grid-template-columns:repeat(10, 1fr); gap:6px;
+    padding-top:10px; border-top:1px solid var(--border);
+  }
+  .dot{
+    aspect-ratio:1; border-radius:8px; border:1px solid var(--border);
+    font-family:"IBM Plex Mono", monospace; font-size:.68rem;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-soft); background:var(--surface); cursor:pointer;
+    font-variant-numeric:tabular-nums;
+    transition:transform .1s ease, background .15s ease, border-color .15s ease;
+  }
+  .dot:hover{ transform:translateY(-1px); }
+  .dot.answered{ background:var(--accent-2-soft); border-color:var(--accent-2); color:var(--accent-2); }
+  .dot.current{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); color:var(--accent); font-weight:700; }
+  .dot:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* ============ Main / stage ============ */
+  main{ display:flex; justify-content:center; padding:32px 20px 24px; }
+  .stage{ width:100%; max-width:720px; }
+  .stage-anim{ animation:rise .28s cubic-bezier(.2,.7,.2,1); }
+  @keyframes rise{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-lg);
+    box-shadow:0 1px 2px var(--shadow), 0 18px 40px -24px var(--shadow-lg);
+    padding:32px 32px 28px;
+  }
+
+  /* ---- Intro screen ---- */
+  .intro-eyebrow{
+    font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 10px;
+  }
+  .intro h2{ font-size:1.9rem; font-weight:600; margin:0 0 12px; }
+  .intro p{ color:var(--text-soft); max-width:52ch; }
+  .legend{ display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 26px; }
+  .legend .tag{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:.86rem; padding:8px 14px; border-radius:999px;
+    border:1px solid var(--border); background:var(--surface-2);
+  }
+  .legend .swatch{ width:9px; height:9px; border-radius:50%; }
+  .swatch.single{ background:var(--accent); }
+  .swatch.multi{ background:var(--accent-2); }
+  .intro-stats{ display:flex; gap:26px; margin:6px 0 28px; }
+  .intro-stats div{ font-family:"IBM Plex Mono", monospace; }
+  .intro-stats .n{ font-size:1.5rem; font-weight:600; color:var(--text); display:block; }
+  .intro-stats .l{ font-size:.72rem; color:var(--text-soft); text-transform:uppercase; letter-spacing:.05em; }
+
+  /* ---- Question card ---- */
+  .q-meta{ display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .q-index{ font-family:"IBM Plex Mono", monospace; font-weight:600; font-size:.85rem; color:var(--text-soft); }
+  .q-badge{
+    font-family:"IBM Plex Mono", monospace; font-size:.68rem; letter-spacing:.04em; text-transform:uppercase;
+    padding:4px 10px; border-radius:999px; border:1px solid transparent;
+  }
+  .q-badge.multi{ color:var(--accent-2); background:var(--accent-2-soft); }
+  .q-badge.single{ color:var(--accent); background:var(--accent-soft); }
+
+  .q-stem{ font-size:1.28rem; font-weight:600; line-height:1.4; margin:0 0 22px; letter-spacing:-0.005em; }
+
+  fieldset{ border:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  legend{ position:absolute; left:-9999px; }
+
+  .opt{
+    display:flex; align-items:flex-start; gap:13px;
+    padding:14px 16px;
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-md);
+    cursor:pointer;
+    background:var(--surface);
+    transition:background .15s ease, border-color .15s ease, transform .1s ease, box-shadow .15s ease;
+  }
+  .opt:hover{ background:var(--surface-2); transform:translateY(-1px); box-shadow:0 3px 10px -4px var(--shadow); }
+  .opt input{ position:absolute; opacity:0; width:1px; height:1px; }
+  .opt .mark{
+    flex:0 0 auto; width:21px; height:21px; margin-top:1px;
+    border:1.5px solid var(--text-soft);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--surface); font-size:.7rem;
+    transition:background .15s ease, border-color .15s ease, transform .15s cubic-bezier(.4,0,.2,1);
+  }
+  .opt.radio .mark{ border-radius:50%; }
+  .opt.check .mark{ border-radius:6px; }
+  .opt .letter{ font-family:"IBM Plex Mono", monospace; font-size:.78rem; color:var(--text-soft); margin-top:2px; flex:0 0 16px; }
+  .opt .txt{ flex:1; padding-top:1px; }
+
+  .opt.radio input:checked + .mark{ background:var(--accent); border-color:var(--accent); transform:scale(1.08); }
+  .opt.check input:checked + .mark{ background:var(--accent-2); border-color:var(--accent-2); transform:scale(1.08); }
+  .opt input:checked + .mark::after{ content:"✓"; color:var(--surface); }
+  .opt.radio:has(input:checked){ border-color:var(--accent); background:var(--accent-soft); }
+  .opt.check:has(input:checked){ border-color:var(--accent-2); background:var(--accent-2-soft); }
+  .opt input:focus-visible + .mark{ outline:2px solid var(--accent); outline-offset:3px; }
+
+  .hint{
+    text-align:center; margin-top:20px;
+    font-family:"IBM Plex Mono", monospace; font-size:.7rem;
+    color:var(--text-soft); letter-spacing:.02em;
+  }
+
+  /* ============ Bottom action bar ============ */
+  .action-bar{
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+    z-index:25; width:min(560px, calc(100vw - 28px));
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:999px; box-shadow:0 10px 30px -10px var(--shadow-lg), 0 2px 6px var(--shadow);
+    padding:8px 8px 8px 8px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .action-bar[hidden]{ display:none; }
+  .bar-btn{
+    font-size:.92rem; font-weight:600; border-radius:999px; border:1px solid transparent;
+    padding:11px 20px; cursor:pointer; transition:background .15s ease, transform .1s ease, opacity .15s ease;
+  }
+  .bar-btn.ghost{ background:transparent; color:var(--text); border-color:var(--border); }
+  .bar-btn.ghost:hover:not(:disabled){ background:var(--surface-2); }
+  .bar-btn.primary{ background:var(--text); color:var(--bg); }
+  .bar-btn.primary:hover{ opacity:.88; }
+  .bar-btn:active:not(:disabled){ transform:translateY(1px); }
+  .bar-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .bar-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .bar-counter{
+    font-family:"IBM Plex Mono", monospace; font-size:.76rem; color:var(--text-soft);
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  @media (max-width:400px){ .bar-btn span.lbl{ display:none; } }
+
+  /* ============ Results ============ */
+  .results-head{ text-align:center; margin-bottom:6px; }
+  .ring{
+    width:148px; height:148px; border-radius:50%; margin:0 auto 16px;
+    display:flex; align-items:center; justify-content:center;
+    background:conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--surface-2) 0);
+  }
+  .ring-inner{
+    width:116px; height:116px; border-radius:50%; background:var(--surface);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .ring-inner .big{ font-family:"Fraunces", serif; font-weight:600; font-size:2rem; line-height:1; }
+  .ring-inner .small{ font-family:"IBM Plex Mono", monospace; font-size:.65rem; color:var(--text-soft); margin-top:4px; letter-spacing:.04em; }
+  .results-head h2{ font-size:1.5rem; margin:4px 0 6px; }
+  .results-head p{ color:var(--text-soft); margin:0 auto 24px; max-width:44ch; }
+
+  .filter-row{ display:flex; gap:8px; justify-content:center; margin-bottom:20px; flex-wrap:wrap; }
+  .filter-pill{
+    font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.03em;
+    padding:7px 14px; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface); color:var(--text-soft); cursor:pointer;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .filter-pill:hover{ background:var(--surface-2); }
+  .filter-pill.active{ background:var(--text); color:var(--bg); border-color:var(--text); }
+
+  .review-item{
+    border:1px solid var(--border); border-radius:var(--radius-md);
+    margin-bottom:10px; background:var(--surface); overflow:hidden;
+  }
+  .review-head{
+    display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .review-head:hover{ background:var(--surface-2); }
+  .review-head .qi{ font-family:"IBM Plex Mono", monospace; color:var(--text-soft); font-size:.82rem; flex:0 0 auto; }
+  .review-head .stem{ font-weight:600; font-size:.95rem; flex:1; }
+  .verdict{
+    font-family:"IBM Plex Mono", monospace; font-size:.66rem; letter-spacing:.04em; text-transform:uppercase;
+    padding:3px 9px; border-radius:999px; white-space:nowrap; flex:0 0 auto;
+  }
+  .verdict.ok{ background:var(--good-bg); color:var(--good); }
+  .verdict.no{ background:var(--bad-bg); color:var(--bad); }
+  .chevron{ transition:transform .2s ease; color:var(--text-soft); flex:0 0 auto; }
+  .review-item.open .chevron{ transform:rotate(180deg); }
+
+  .review-body{ display:none; padding:0 16px 16px; }
+  .review-item.open .review-body{ display:block; }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; margin:2px 0 10px; }
+  .chip{
+    font-family:"IBM Plex Mono", monospace; font-size:.72rem;
+    padding:3px 9px; border-radius:6px; border:1px solid var(--border); color:var(--text-soft);
+  }
+  .chip.hit{ background:var(--good-bg); color:var(--good); border-color:var(--good); }
+  .chip.miss{ background:var(--bad-bg); color:var(--bad); border-color:var(--bad); }
+  .rwhy{ font-size:.89rem; color:var(--text-soft); }
+
+  .end-actions{ display:flex; justify-content:center; gap:12px; margin-top:24px; flex-wrap:wrap; }
+  .end-actions button{
+    font-size:.94rem; font-weight:600; border-radius:999px; padding:12px 22px; cursor:pointer;
+    transition:opacity .15s ease, background .15s ease;
+  }
+  .end-actions .primary{ background:var(--text); color:var(--bg); border:1px solid var(--text); }
+  .end-actions .primary:hover{ opacity:.88; }
+  .end-actions .ghost{ background:transparent; color:var(--text); border:1px solid var(--border); }
+  .end-actions .ghost:hover{ background:var(--surface-2); }
+
+  footer.app{
+    text-align:center; padding:14px 20px 8px; font-family:"IBM Plex Mono", monospace;
+    font-size:.68rem; color:var(--text-soft);
+  }
+
+  @media (max-width:520px){
+    .card{ padding:24px 20px; }
+    .intro h2{ font-size:1.55rem; }
+    .q-stem{ font-size:1.12rem; }
+    .head-row h1{ font-size:1.12rem; }
+  }
+</style>
+</head>
+<body>
+<div class="topline"><div class="topline-fill" id="toplineFill"></div></div>
+<header class="app">
+  <div class="head-row">
+    <h1 class="brand">Token &amp; Tool Check</h1>
+    <div class="head-actions">
+      <button class="chip-btn" id="mapToggle" aria-expanded="false" hidden>Jump to <span class="arrow">▾</span></button>
+      <span class="score-chip" id="statusChip">0 / 30</span>
+    </div>
+  </div>
+  <div class="map-panel" id="mapPanel" hidden>
+    <div class="map-grid" id="mapGrid"></div>
+  </div>
+</header>
+
+<main>
+  <div class="stage" id="stage"></div>
+</main>
+
+<nav class="action-bar" id="actionBar" hidden>
+  <button class="bar-btn ghost" id="prevBtn"><span class="lbl">‹ Prev</span></button>
+  <span class="bar-counter" id="barCounter">1 / 30</span>
+  <button class="bar-btn primary" id="nextBtn"><span class="lbl">Next ›</span></button>
+</nav>
+
+<footer class="app">Self-contained checkpoint · nothing you enter leaves this page</footer>
+
+<script>
+const QUESTIONS = [
+{q:"According to the described FineWeb-style pretraining data pipeline, which of the following are stages applied to raw Common Crawl data before it becomes part of the final training text corpus?",
+ options:["URL filtering to remove domains such as malware, spam, and adult sites","Text extraction to strip HTML markup and navigation elements, keeping only prose","Language filtering that keeps only pages exceeding a chosen threshold (e.g., 65%) of a target language","Personally identifiable information (PII) removal such as addresses and Social Security numbers","Real-time human labeler review of every retained document for factual accuracy before inclusion"],
+ correct:[0,1,2,3], why:"FineWeb's documented pipeline is URL filtering → text extraction → language filtering → dedup/PII removal. There is no human fact-check step — filtering is automated."},
+{q:"Roughly how many web pages had Common Crawl indexed as of 2024, and since what year has it been crawling the internet?",
+ options:["2.7 billion pages, since 2007","44 trillion pages, since 2007","2.7 billion pages, since 2013","15 trillion pages, since 2019"],
+ correct:[0], why:"Common Crawl has crawled since 2007 and had indexed about 2.7 billion pages by 2024; 44 terabytes and 15 trillion tokens describe FineWeb's processed output, not Common Crawl's raw page count."},
+{q:"Which statements about tokenization and GPT-4's tokenizer are accurate?",
+ options:["GPT-4's tokenizer uses a vocabulary of approximately 100,277 tokens","Byte-pair encoding (BPE) works by iteratively merging the most frequently co-occurring pair of symbols into a new symbol","Tokenization is case-insensitive, so “Hello” and “hello” always produce identical token sequences","A single raw byte can take one of 256 possible values before any BPE merging occurs","Using two consecutive spaces between two words rather than one can change the resulting token sequence"],
+ correct:[0,1,3,4], why:"Tokenization is explicitly case-sensitive — capital “Hello” tokenizes differently from lowercase “hello” — so option C is the trap."},
+{q:"In the discussed GPT-2 reproduction example, what was GPT-2's approximate maximum context length, and how does it compare to modern frontier models?",
+ options:["About 1,024 tokens — far smaller than modern context lengths of hundreds of thousands of tokens or more","About 8,000 tokens — roughly equal to modern context lengths","About 100,000 tokens — larger than most modern models","About 4,096 tokens — identical to the window used when sampling the fine web dataset"],
+ correct:[0], why:"GPT-2's context window was 1,024 tokens; modern models routinely reach hundreds of thousands or millions."},
+{q:"Which of the following behaviors were explicitly demonstrated as characteristic of a base model (e.g., the Llama 3.1 405B base model), as distinct from a post-trained assistant model?",
+ options:["It can be prompted with the opening of a Wikipedia article and regurgitate large verbatim chunks of that article purely from memory","It reliably responds “I don't know” whenever it lacks confident knowledge, rather than guessing","It can be primed with a few-shot prompt (e.g., English–Korean word pairs) to perform in-context learning such as translation","Given a prompt describing events after its training cutoff, it produces plausible but fabricated (hallucinated) continuations","It can be coaxed into simulating an assistant persona if the prompt is structured to look like a human/assistant conversation transcript"],
+ correct:[0,2,3,4], why:"A raw base model has no trained refusal behavior — saying “I don't know” is a post-training mitigation, not an inherent base-model trait."},
+{q:"What core technique was described for how Meta mitigated hallucinations when training the Llama 3 series?",
+ options:["Interrogate the model repeatedly with factual questions derived from training documents, and where it consistently answers incorrectly, add a new training example whose ideal response is an admission of not knowing","Remove every rare or infrequently occurring entity from the pretraining corpus so obscure facts never appear","Fine-tune exclusively on Wikipedia articles to maximize factual density","Rely solely on reinforcement learning from human feedback, with no supervised examples of refusal ever added"],
+ correct:[0], why:"Meta's method probes the model's own knowledge boundary and adds targeted refusal examples where it is verifiably wrong — not corpus scrubbing or RLHF alone."},
+{q:"Which of the following are true about how a language model is described as using a web-search tool during inference?",
+ options:["The model emits special tokens (e.g., a “search start” and “search end” token) that signal a query to be issued","The inference program pauses token generation, executes the search against a real search engine, and inserts retrieved text into the context window","The special tokens used for search actions are newly minted tokens introduced during post-training rather than tokens the base model was originally pretrained on","Once search results are copied into the context window, they function as directly accessible working memory rather than a vague recollection","The model must be shown example conversations demonstrating the search protocol before it can reliably use the tool"],
+ correct:[0,1,2,3,4], why:"Every option matches the described tool-use mechanism: new special tokens, a pausing wrapper program, results landing in context as working memory, and training examples to teach the protocol."},
+{q:"In the cognitive analogy drawn between humans and LLMs, what do the parameters of a neural network and the tokens currently in the context window respectively correspond to?",
+ options:["Parameters correspond to a vague, long-term recollection; context window tokens correspond to working memory with direct, reliable access","Parameters correspond to working memory; context window tokens correspond to long-term recollection","Both parameters and context tokens correspond equally and interchangeably to working memory","Parameters correspond to a lossless copy of the internet; context tokens correspond to hallucinated content"],
+ correct:[0], why:"Parameters hold a lossy, vague recollection built during pretraining; the context window is the model's working memory — directly accessible for the current task."},
+{q:"Which of the following are presented as reasons or demonstrations that language models “need tokens to think” and can fail when a task demands too much computation within a single token?",
+ options:["Asking a model to output only the final numeric answer to a math problem in one token can yield an incorrect result, while allowing it to show intermediate steps yields the correct one","Models are generally weak at directly counting characters or symbols because doing so in a single token exceeds the small, roughly fixed amount of computation available per token","Using a code-interpreter tool for arithmetic or counting is generally more reliable than depending on the model's token-by-token “mental” computation","Each individual token allows an unbounded amount of computation, so the number of tokens used has no bearing on task difficulty","Spreading a calculation across many tokens lets the model use its own prior intermediate results as it continues generating"],
+ correct:[0,1,2,4], why:"Each token gets only a small, roughly fixed amount of compute — the opposite of option D — which is exactly why showing work, or delegating to code, helps."},
+{q:"Why do LLMs often struggle with character-level tasks, such as counting the letters in “strawberry” or printing every third character of a word?",
+ options:["Because the model perceives the word as a small number of multi-character tokens rather than as individual letters, making character-level indexing difficult","Because such tasks require a form of reinforcement learning that has never been applied to any released model","Because the model's context window is too short to hold a single short word","Because these tasks always require an active internet search-tool connection to complete"],
+ correct:[0], why:"The model's “world” is tokens, not letters — a word like “strawberry” is a handful of multi-letter tokens, so indexing individual characters is unnatural for it."},
+{q:"Which statements accurately describe the supervised fine-tuning (SFT) stage as presented?",
+ options:["SFT is algorithmically identical to pre-training; only the dataset changes, from raw internet documents to curated human/assistant conversations","SFT typically requires roughly the same multi-month compute budget on thousands of computers as pre-training","Human labelers write “ideal assistant responses” to prompts, following labeling instructions provided by the company","Modern SFT conversation datasets are increasingly constructed with substantial help from LLMs rather than being handwritten entirely by humans","The exact dataset used for OpenAI's original InstructGPT paper was publicly released for anyone to download"],
+ correct:[0,2,3], why:"SFT reuses the pretraining algorithm on a new, much smaller dataset — it takes hours, not months — and InstructGPT's dataset itself was never released."},
+{q:"In the “going to school” analogy used to explain LLM training stages, what does the reinforcement learning stage correspond to?",
+ options:["Practice problems at the end of a textbook chapter, where the model has the problem and the final answer but must discover its own solution path through trial and error","The expository background text read passively to build general knowledge","Worked example solutions written out step-by-step by an expert textbook author","A single final exam graded once at the end, with no iteration or trial and error involved"],
+ correct:[0], why:"RL maps to practice problems: the model gets the question and the final answer key, then discovers its own path via repeated trial and error."},
+{q:"Which of the following are accurate regarding the DeepSeek-R1 case study and reasoning models trained with reinforcement learning on math/code problems?",
+ options:["Average response length tended to increase over the course of RL training as the model learned to “think” through problems at greater length","The model's tendency to re-evaluate its own steps and backtrack was explicitly hand-coded into the training reward signal by engineers before training began","OpenAI's o1/o3-series models display their complete, unmodified internal chain-of-thought to end users in the ChatGPT interface for every query","These emergent, extended reasoning traces are sometimes referred to using the phrase “aha moment” within the optimization process","DeepSeek-R1 is described as a proprietary, closed-weights model that cannot legally be downloaded by anyone outside the company"],
+ correct:[0,3], why:"Backtracking emerged on its own from RL — nobody hand-coded it — and OpenAI shows only summaries of its models' reasoning, not the raw trace, partly to guard against distillation. R1 itself is open-weights."},
+{q:"Which claims about the AlphaGo case study, used to illustrate the power of reinforcement learning, are accurate?",
+ options:["A system trained purely by imitating human expert games (supervised learning) eventually plateaus and cannot surpass the very strongest human players","AlphaGo's “Move 37” was a move human experts would very rarely play (estimated around 1-in-10,000 likelihood) yet proved brilliant in retrospect","During self-play reinforcement learning, AlphaGo received a natural-language prompt describing its goal, analogous to prompts given to a chat assistant","Reinforcement learning allowed the system to exceed human performance because it was not fundamentally constrained by imitating human play","Because the outcome of a Go game (win or loss) can be perfectly and unambiguously determined, RL in this domain is far less susceptible to being “gamed” than a reward model trained to imitate human preferences"],
+ correct:[0,1,3,4], why:"AlphaGo's self-play has no natural-language prompt — it's a fixed game with a perfectly verifiable outcome, which is exactly what let RL run indefinitely without being gamed."},
+{q:"In the RLHF process described (e.g., for training a model to write better jokes), what is the primary role of the separately trained “reward model”?",
+ options:["It is a neural network trained to imitate human orderings/preferences of candidate outputs, producing a numeric score that can then be optimized against via RL without needing a live human in the loop for every rollout","It fully replaces the base language model during ordinary inference conversations","It is used exclusively to scan generated code for malware signatures","It directly rewrites and edits candidate responses before they are scored"],
+ correct:[0], why:"The reward model is a simulator of human preference — trained on human orderings — so RL can query it automatically instead of asking a real person every time."},
+{q:"Which of the following are described as genuine downsides or limitations of RLHF as a technique?",
+ options:["The reward model is only a lossy simulation of human judgment and may not perfectly reflect real human opinion in every case","If RL is run against the same reward model for too many updates, the optimization tends to discover adversarial, nonsensical inputs that score deceptively high","Because of this gaming risk, RLHF is typically run for only a limited number of updates rather than indefinitely","RLHF completely eliminates the discriminator-generator gap, making it exactly equivalent to running RL in a fully verifiable domain like math","RLHF is nonetheless considered useful because ranking or ordering a set of outputs is an easier task for a human labeler than generating an ideal creative response from scratch"],
+ correct:[0,1,2,4], why:"RLHF is gameable — the reward model can be tricked with nonsense — which is exactly why it is capped at a modest number of updates, unlike a truly verifiable domain."},
+{q:"According to the course material, how are the terms “Vibe Coder” and “Vibe Engineer” distinguished?",
+ options:["A Vibe Coder engages in informal, exploratory, prompt-first development without deep manual code inspection, while a Vibe Engineer (a term attributed to Simon Willison) represents professional-grade software engineering augmented by AI agents, with full accountability","A Vibe Coder always works exclusively through a CLI, while a Vibe Engineer always works exclusively through an IDE","A Vibe Engineer, by definition, never reviews or tests AI-generated code and trusts it completely","The two terms are presented as fully interchangeable synonyms throughout the course"],
+ correct:[0], why:"Vibe Engineering (Simon Willison's term) layers discipline — planning, tests, review — onto the speed of vibe coding; it is not defined by CLI vs. IDE or blind trust."},
+{q:"Which of the following statements about AGENTS.md hierarchy and platform-specific naming conventions are accurate?",
+ options:["Claude Code uses a file named claude.md for the equivalent purpose that AGENTS.md serves for other tools","A nested AGENTS.md file placed in a subdirectory is always loaded into context, regardless of which files the agent happens to be working on at the time","When an inner subdirectory's AGENTS.md conflicts with the project root's AGENTS.md, the root file's instructions are described as always taking precedence","Cursor is described as increasingly converging toward AGENTS.md as a de facto standard, even though it also supports its own separate “Cursor Rules” mechanism","It is recommended practice to let the AI agent generate long, comprehensive READMEs and to include emojis for visual clarity"],
+ correct:[0,3], why:"A subdirectory's AGENTS.md loads only when the agent touches that subdirectory, and the more specific (inner) file overrides the root — the reverse of options B and C. Short READMEs, no emojis, is the stated standard."},
+{q:"Which pairing of model family and approximate maximum context-window size matches what was stated in the course material?",
+ options:["Gemini 3 Pro (used in Antigravity) — 1,000,000 tokens","Claude Sonnet 4.5 / Opus 4.5 — 1,000,000 tokens","GPT 5.2 — 200,000 tokens","Gemini 3 Pro (used in Antigravity) — 400,000 tokens"],
+ correct:[0], why:"The course lists Gemini 3 Pro at 1,000,000 tokens, Claude Sonnet/Opus 4.5 at 200,000, and GPT 5.2 at 400,000."},
+{q:"According to the 8-stage AI-coding-maturity framework referenced in the course, which of the following stage-number-to-description pairings are correct?",
+ options:["Stage 3 — YOLO mode inside the IDE, automatically accepting all sidebar-agent changes without manual approval","Stage 5 — moving to terminal-based single agents (e.g., Claude Code) running fully autonomously in YOLO mode","Stage 6 — running 3 to 5 concurrent CLI agents on separate sub-tasks","Stage 8 — deploying master orchestrator agents that manage hierarchical teams of sub-agents","Stage 1 — coordinating a swarm of ten or more parallel autonomous agents"],
+ correct:[0,1,2,3], why:"Stage 1 is basic chat & autocomplete — massive multi-agent swarms are Stages 7–8, not Stage 1."},
+{q:"Which statements accurately capture the distinctions drawn between MCP, Skills, and Plugins in Claude Code?",
+ options:["MCP provides a standardized protocol (JSON-RPC over stdio/SSE) for real-time access to external data sources and tools, such as databases or APIs","Skills are lightweight markdown files (e.g., under .claude/skills/) that require no build step and run inline with the prompt context","Plugins bundle Skills, MCP server registrations, and rules/commands together into a single distributable package","The stated decision rule recommends implementing a project-specific prompt pattern as a full MCP server rather than as a lightweight Skill","Plugins are specifically recommended for distributing a standardized toolchain across a large engineering team"],
+ correct:[0,1,2,4], why:"The stated decision rule is the opposite of D: a project-specific prompt pattern belongs in a Skill, while an external API or database calls for an MCP server."},
+{q:"What best describes a “Ralph Loop” as introduced in the course?",
+ options:["An architectural pattern in which an agent's code changes are automatically tested in a loop, with failing test output fed back into the agent's next prompt, repeating until tests pass or an iteration/spend cap is reached","A manual process requiring a human to review every single line of AI-generated code before any automated test is ever run","A technique used exclusively for training reward models during RLHF","A method purely for compressing the context window by summarizing older chat messages"],
+ correct:[0], why:"A Ralph Loop wraps the agent in an automated while-loop against a test suite, feeding failures back until tests pass or a safety cap is hit."},
+{q:"Which of the following are accurately described characteristics or risks of “YOLO mode” (e.g., a flag like --dangerously-skip-permissions) in agentic coding tools?",
+ options:["It bypasses per-action permission prompts, letting the agent create files and run terminal commands autonomously without stopping for approval","It carries risk because an autonomous agent could in principle execute a destructive command (such as a recursive delete) without human confirmation","It is presented as the universally recommended approach for all enterprise, mission-critical codebases","It is generally associated more with rapid prototyping, greenfield builds, and MVPs than with mission-critical enterprise development","Restricting the agent to a limited allowlist of tools (e.g., only Edit, View, Grep) is offered as one way to balance speed with safety"],
+ correct:[0,1,3,4], why:"The course explicitly reserves YOLO mode for prototyping/MVP work, not mission-critical enterprise systems — the opposite of option C."},
+{q:"In the client-server architecture of the Model Context Protocol (MCP) as described, what role does the coding agent (e.g., Claude Code) play relative to an MCP server (such as a Postgres or GitHub MCP server)?",
+ options:["The coding agent acts as the MCP client, communicating with standalone MCP server processes over stdio or SSE","The coding agent acts as the MCP server, while external tools act as MCP clients connecting to it","MCP servers and clients are described as communicating exclusively through email attachments","There is no client-server relationship at all; MCP is described as a fully peer-to-peer protocol with no capability-discovery step"],
+ correct:[0], why:"Claude Code is the MCP client; standalone MCP server processes expose tools/resources to it over stdio or SSE, following a capability-discovery handshake."},
+{q:"Which of the following statements about the “jagged intelligence” phenomenon and related LLM quirks discussed are accurate?",
+ options:["A model can solve Olympiad-level math or graduate-level physics questions yet sometimes fail a simple comparison such as determining whether 9.11 or 9.9 is the larger number","One hypothesis offered for the 9.11-vs-9.9 error involves neurons associated with Bible-verse numbering becoming active and distracting the model","This jagged-failure phenomenon is described as fully understood and completely solved by researchers as of the discussion","The pattern of models excelling broadly while randomly failing on certain narrow tasks is compared to holes in a “Swiss cheese” model of capability","These jagged failures are presented as a reason to treat all LLM outputs as fully trustworthy without any need for verification"],
+ correct:[0,1,3], why:"The phenomenon is explicitly framed as not fully understood, and the takeaway is the opposite of E — always verify, treat the model as a tool, not an infallible oracle."},
+{q:"Why is it argued that “RLHF is not RL” in the same magical sense as RL applied to a verifiable domain like math or the game of Go?",
+ options:["Because the reward model used in RLHF is gameable by the optimization process, so RL cannot be run against it indefinitely without eventually producing adversarial nonsense, unlike a domain with a perfect, ungameable scoring function","Because RLHF is described as not involving any neural networks whatsoever","Because RLHF is described as applying only to image-generation models and never to language models","Because RLHF is described as requiring no human involvement of any kind, unlike RL in verifiable domains"],
+ correct:[0], why:"RLHF's reward model can be gamed into rewarding nonsense, capping how long RL can run against it — unlike a perfectly verifiable domain such as Go."},
+{q:"Which of the following statements about IDE-based AI coding tools (Cursor, GitHub Copilot, the Codex extension, and Antigravity) are accurate per the course material?",
+ options:["Cursor's interface is divided into three main panes: a file explorer, a code editor, and an AI agent chat panel","GitHub Copilot's @workspace commands (e.g., /new, /fix) can scaffold new projects or resolve lint and syntax errors","Google Antigravity is powered by Gemini models and is noted for offering a very large, multi-million-token context window","Cursor Rules and AGENTS.md are described as mutually exclusive mechanisms that can never coexist in the same project","In Cursor, full autonomous execution is configured via an “Auto Run” setting, sometimes described as “Run Everything Unsandboxed”"],
+ correct:[0,1,2,4], why:"Cursor Rules and AGENTS.md are described as coexisting, with the field converging toward AGENTS.md — not as mutually exclusive."},
+{q:"Which of the following are accurate descriptions of Claude Code's session-management and checkpoint features as described in the course?",
+ options:["The /compact command compresses or summarizes conversation memory when the session approaches its context-window limit","The /rewind command provides a way to return the workspace to an earlier checkpoint if an agent's approach turned out to be wrong","Claude Code is described as creating automatic git-based checkpoints or snapshots before performing multi-file edits or running commands","The /clear command is described as permanently deleting the underlying git repository's commit history","Checkpoints in Claude Code are described as entirely unrelated to git, relying instead on a proprietary binary snapshot format"],
+ correct:[0,1,2], why:"/clear resets session state, not git history, and checkpoints are explicitly tied to git snapshots — not a separate proprietary format."},
+{q:"What is the 4-step disciplined debugging methodology recommended in the course for working with coding agents?",
+ options:["Empirical log inspection, minimal test reproduction, root cause justification, and surgical fix verification","Immediately rewrite the entire codebase from scratch the moment any bug appears","Randomly try different patches until the test suite happens to pass, without ever inspecting logs","Skip writing any reproduction test and edit production code directly based on intuition alone"],
+ correct:[0], why:"The taught methodology is exactly those four disciplined steps — the other options describe the undisciplined “fix loop” anti-pattern it warns against."},
+{q:"Which statements about sandboxed and remote/cloud execution of coding agents, as covered in the course, are accurate?",
+ options:["Docker containers are one described mechanism for runtime sandboxing of autonomous agent execution","Running agents in cloud sandboxes (e.g., a third-party service) can support autonomous workflows that culminate in opening a GitHub pull request","Sandboxing is described as making YOLO-mode-style autonomous execution entirely risk-free, with no review of any kind ever needed again","Remote execution topologies discussed include running agents via cloud, web, mobile, and GitHub-integrated contexts","CI/CD pipelines (e.g., GitHub Actions runners) are one context in which sandboxed agent execution can occur"],
+ correct:[0,1,3,4], why:"Sandboxing reduces risk but is never framed as making review unnecessary — human oversight gates remain part of every workflow described."}
+];
+
+const LETTERS = ["A","B","C","D","E"];
+const TOTAL = QUESTIONS.length;
+let current = 0;
+let answers = new Array(TOTAL).fill(null).map(()=>[]);
+let screen = "intro"; // intro | quiz | results
+let mapOpen = false;
+let resultFilter = "all"; // all | correct | missed
+let expanded = new Set();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem("tokentool_state_v2");
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    if(Array.isArray(parsed.answers) && parsed.answers.length === TOTAL){
+      answers = parsed.answers;
+      current = Math.min(parsed.current || 0, TOTAL - 1);
+      if(parsed.finished) screen = "results";
+      else if(answers.some(a => a.length > 0)) screen = "quiz";
+    }
+  }catch(e){ /* start fresh */ }
+}
+function saveState(){
+  try{
+    localStorage.setItem("tokentool_state_v2", JSON.stringify({answers, current, finished: screen === "results"}));
+  }catch(e){ /* ignore */ }
+}
+
+function answeredCount(){ return answers.filter(a => a.length > 0).length; }
+
+function updateChrome(){
+  const pct = screen === "results" ? 100 : Math.round((answeredCount() / TOTAL) * 100);
+  document.getElementById("toplineFill").style.width = pct + "%";
+  const chip = document.getElementById("statusChip");
+  const mapToggle = document.getElementById("mapToggle");
+  if(screen === "results"){
+    chip.textContent = gradeAll().fullCredit + " / " + TOTAL + " correct";
+    mapToggle.hidden = true;
+    document.getElementById("mapPanel").hidden = true;
+  } else if(screen === "quiz"){
+    chip.textContent = answeredCount() + " / " + TOTAL;
+    mapToggle.hidden = false;
+  } else {
+    chip.textContent = "0 / " + TOTAL;
+    mapToggle.hidden = true;
+    document.getElementById("mapPanel").hidden = true;
+  }
+  const bar = document.getElementById("actionBar");
+  bar.hidden = screen !== "quiz";
+  renderMapGrid();
+}
+
+function renderMapGrid(){
+  const grid = document.getElementById("mapGrid");
+  grid.innerHTML = QUESTIONS.map((_, i) => {
+    const cls = ["dot"];
+    if(i === current) cls.push("current");
+    if(answers[i].length > 0) cls.push("answered");
+    return '<button class="' + cls.join(" ") + '" title="Question ' + (i+1) + '" onclick="jumpTo(' + i + ')">' + (i+1) + '</button>';
+  }).join("");
+}
+
+function toggleMap(){
+  mapOpen = !mapOpen;
+  document.getElementById("mapPanel").hidden = !mapOpen;
+  document.getElementById("mapToggle").setAttribute("aria-expanded", String(mapOpen));
+}
+
+function jumpTo(i){ current = i; mapOpen = false; document.getElementById("mapPanel").hidden = true; document.getElementById("mapToggle").setAttribute("aria-expanded","false"); renderScreen(); saveState(); }
+
+function toggleSelection(qi, oi, isMulti){
+  const set = answers[qi];
+  if(isMulti){
+    const idx = set.indexOf(oi);
+    if(idx >= 0) set.splice(idx,1); else set.push(oi);
+  } else {
+    answers[qi] = [oi];
+  }
+  saveState();
+  renderQuestionInPlace();
+}
+
+function startQuiz(){ screen = "quiz"; current = 0; renderScreen(); saveState(); }
+function resumeQuiz(){ screen = "quiz"; renderScreen(); saveState(); }
+
+function renderIntro(){
+  const stage = document.getElementById("stage");
+  const hasProgress = answeredCount() > 0;
+  stage.innerHTML =
+    '<div class="card intro">' +
+      '<p class="intro-eyebrow">Agents &middot; LLMs &middot; Checkpoint</p>' +
+      '<h2 class="brand">Ready when you are.</h2>' +
+      '<p>30 questions on AI coding agents (Cursor, Claude Code, MCP, Ralph Loops) and how large language models actually work under the hood (tokenization, RLHF, reasoning). Some questions have one right answer, others have several &mdash; read every option.</p>' +
+      '<div class="legend">' +
+        '<span class="tag"><span class="swatch single"></span> MCQ &mdash; select one</span>' +
+        '<span class="tag"><span class="swatch multi"></span> MSQ &mdash; select all that apply</span>' +
+      '</div>' +
+      '<div class="intro-stats">' +
+        '<div><span class="n">30</span><span class="l">Questions</span></div>' +
+        '<div><span class="n">~15</span><span class="l">Minutes</span></div>' +
+        '<div><span class="n">2</span><span class="l">Sources</span></div>' +
+      '</div>' +
+      '<div class="end-actions" style="justify-content:flex-start; margin-top:6px;">' +
+        '<button class="primary" id="startBtn">' + (hasProgress ? "Resume checkpoint →" : "Start checkpoint →") + '</button>' +
+        (hasProgress ? '<button class="ghost" id="restartBtn">Start over</button>' : '') +
+      '</div>' +
+    '</div>';
+  document.getElementById("startBtn").onclick = hasProgress ? resumeQuiz : startQuiz;
+  if(hasProgress){
+    document.getElementById("restartBtn").onclick = () => {
+      answers = new Array(TOTAL).fill(null).map(()=>[]);
+      current = 0; startQuiz();
+    };
+  }
+}
+
+function questionMarkup(){
+  const item = QUESTIONS[current];
+  const isMulti = item.correct.length > 1;
+  const selected = answers[current];
+  const optsHtml = item.options.map((opt, oi) => {
+    const checked = selected.includes(oi);
+    const inputType = isMulti ? "checkbox" : "radio";
+    return '<label class="opt ' + (isMulti ? "check" : "radio") + '">' +
+      '<input type="' + inputType + '" name="q' + current + '" ' + (checked ? "checked" : "") +
+        ' onchange="toggleSelection(' + current + ',' + oi + ',' + isMulti + ')">' +
+      '<span class="mark"></span>' +
+      '<span class="letter">' + LETTERS[oi] + '</span>' +
+      '<span class="txt">' + opt + '</span>' +
+    '</label>';
+  }).join("");
+
+  return '<div class="card">' +
+      '<div class="q-meta">' +
+        '<span class="q-index">Q' + String(current+1).padStart(2,"0") + ' / ' + TOTAL + '</span>' +
+        '<span class="q-badge ' + (isMulti ? "multi" : "single") + '">' +
+          (isMulti ? "MSQ · select all that apply" : "MCQ · select one") +
+        '</span>' +
+      '</div>' +
+      '<p class="q-stem">' + item.q + '</p>' +
+      '<fieldset><legend>Options</legend>' + optsHtml + '</fieldset>' +
+      '<p class="hint">1&ndash;5 to toggle an option &middot; &larr; / &rarr; to move &middot; click &ldquo;Jump to&rdquo; above to skip around</p>' +
+    '</div>';
+}
+
+function renderQuestionInPlace(){
+  // refresh without re-triggering the entrance animation (keeps focus stable while ticking boxes)
+  document.getElementById("stage").innerHTML = questionMarkup();
+  updateChrome();
+  syncActionBar();
+}
+
+function syncActionBar(){
+  document.getElementById("prevBtn").disabled = current === 0;
+  document.getElementById("prevBtn").querySelector(".lbl").textContent = "‹ Prev";
+  const nextLbl = current === TOTAL - 1 ? "Finish & grade" : "Next ›";
+  document.getElementById("nextBtn").querySelector(".lbl").textContent = nextLbl;
+  document.getElementById("barCounter").textContent = (current+1) + " / " + TOTAL;
+}
+
+function renderScreen(){
+  const stage = document.getElementById("stage");
+  stage.classList.remove("stage-anim");
+  if(screen === "intro"){ renderIntro(); }
+  else if(screen === "quiz"){ stage.innerHTML = questionMarkup(); syncActionBar(); }
+  else { renderResultsMarkup(); }
+  requestAnimationFrame(() => stage.classList.add("stage-anim"));
+  updateChrome();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function gradeAll(){
+  let fullCredit = 0;
+  const rows = QUESTIONS.map((item, qi) => {
+    const sel = [...answers[qi]].sort();
+    const cor = [...item.correct].sort();
+    const exact = sel.length === cor.length && sel.every((v,i)=>v===cor[i]);
+    if(exact) fullCredit++;
+    return {qi, item, sel, cor, exact};
+  });
+  return {fullCredit, rows};
+}
+
+function finishQuiz(){ screen = "results"; expanded.clear(); resultFilter = "all"; saveState(); renderScreen(); }
+
+function setFilter(f){ resultFilter = f; renderResultsMarkup(); }
+function toggleExpand(qi){
+  if(expanded.has(qi)) expanded.delete(qi); else expanded.add(qi);
+  renderResultsMarkup();
+}
+
+function renderResultsMarkup(){
+  const {fullCredit, rows} = gradeAll();
+  const pct = Math.round((fullCredit / TOTAL) * 100);
+  const visible = rows.filter(r => resultFilter === "all" ? true : resultFilter === "correct" ? r.exact : !r.exact);
+
+  const rowsHtml = visible.map(r => {
+    const isOpen = expanded.has(r.qi);
+    const chips = r.item.options.map((opt, oi) => {
+      const isCorrect = r.cor.includes(oi);
+      const isSelected = r.sel.includes(oi);
+      let cls = "chip";
+      if(isCorrect) cls += " hit"; else if(isSelected) cls += " miss";
+      const marker = isSelected ? "●" : "○";
+      return '<span class="' + cls + '">' + LETTERS[oi] + " " + marker + '</span>';
+    }).join("");
+    return '<div class="review-item' + (isOpen ? " open" : "") + '">' +
+      '<div class="review-head" onclick="toggleExpand(' + r.qi + ')">' +
+        '<span class="qi">Q' + String(r.qi+1).padStart(2,"0") + '</span>' +
+        '<span class="stem">' + r.item.q + '</span>' +
+        '<span class="verdict ' + (r.exact ? "ok" : "no") + '">' + (r.exact ? "Correct" : "Missed") + '</span>' +
+        '<span class="chevron">▾</span>' +
+      '</div>' +
+      '<div class="review-body">' +
+        '<div class="chips">' + chips + '</div>' +
+        '<div class="rwhy">' + r.item.why + ' <strong>Correct: ' + r.cor.map(i=>LETTERS[i]).join(", ") + '.</strong></div>' +
+      '</div>' +
+    '</div>';
+  }).join("") || '<p style="text-align:center;color:var(--text-soft);">No questions match this filter.</p>';
+
+  const stage = document.getElementById("stage");
+  stage.innerHTML =
+    '<div class="card">' +
+      '<div class="results-head">' +
+        '<div class="ring" style="--pct:' + pct + '"><div class="ring-inner">' +
+          '<span class="big">' + fullCredit + '/' + TOTAL + '</span>' +
+          '<span class="small">' + pct + '% CORRECT</span>' +
+        '</div></div>' +
+        '<h2 class="brand">Checkpoint complete</h2>' +
+        '<p>Full credit needs every correct option picked and no incorrect ones. Filled dots (●) show what you selected; tap a question to see why.</p>' +
+      '</div>' +
+      '<div class="filter-row">' +
+        '<button class="filter-pill' + (resultFilter==="all"?" active":"") + '" onclick="setFilter(\'all\')">All ' + TOTAL + '</button>' +
+        '<button class="filter-pill' + (resultFilter==="correct"?" active":"") + '" onclick="setFilter(\'correct\')">Correct ' + fullCredit + '</button>' +
+        '<button class="filter-pill' + (resultFilter==="missed"?" active":"") + '" onclick="setFilter(\'missed\')">Missed ' + (TOTAL-fullCredit) + '</button>' +
+      '</div>' +
+      rowsHtml +
+      '<div class="end-actions">' +
+        '<button class="ghost" id="reviewBtn">Back to questions</button>' +
+        '<button class="primary" id="retakeBtn">Retake from scratch</button>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById("reviewBtn").onclick = () => { screen = "quiz"; current = 0; saveState(); renderScreen(); };
+  document.getElementById("retakeBtn").onclick = () => {
+    answers = new Array(TOTAL).fill(null).map(()=>[]);
+    current = 0; screen = "quiz"; saveState(); renderScreen();
+  };
+  updateChrome();
+}
+
+document.getElementById("mapToggle").onclick = toggleMap;
+document.getElementById("prevBtn").onclick = () => { if(current>0){ current--; renderScreen(); saveState(); } };
+document.getElementById("nextBtn").onclick = () => {
+  if(current === TOTAL-1){ finishQuiz(); } else { current++; renderScreen(); saveState(); }
+};
+
+document.addEventListener("keydown", (e) => {
+  if(screen !== "quiz") return;
+  if(e.key === "ArrowRight"){ document.getElementById("nextBtn").click(); }
+  if(e.key === "ArrowLeft"){ document.getElementById("prevBtn").click(); }
+  const n = parseInt(e.key, 10);
+  if(n >= 1 && n <= 5){
+    const item = QUESTIONS[current];
+    if(n <= item.options.length){
+      const isMulti = item.correct.length > 1;
+      toggleSelection(current, n-1, isMulti);
+    }
+  }
+});
+
+loadState();
+renderScreen();
+</script>
+</body>
+</html>
