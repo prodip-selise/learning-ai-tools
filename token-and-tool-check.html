@@ -31,6 +31,7 @@
     --radius-lg:   18px;
     --radius-md:   12px;
     --radius-sm:   8px;
+    --content-w:   720px;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
@@ -101,7 +102,7 @@
   .topline-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); transition:width .4s cubic-bezier(.4,0,.2,1); }
 
   .head-row{
-    max-width:720px; margin:0 auto;
+    max-width:var(--content-w); margin:0 auto;
     padding:14px 22px;
     display:flex; align-items:center; justify-content:space-between; gap:14px;
   }
@@ -123,7 +124,7 @@
   }
 
   .map-panel{
-    max-width:720px; margin:0 auto; padding:0 22px 16px;
+    max-width:var(--content-w); margin:0 auto; padding:0 22px 16px;
   }
   .map-grid{
     display:grid; grid-template-columns:repeat(10, 1fr); gap:6px;
@@ -144,7 +145,7 @@
 
   /* ============ Main / stage ============ */
   main{ display:flex; justify-content:center; padding:32px 20px 24px; }
-  .stage{ width:100%; max-width:720px; }
+  .stage{ width:100%; max-width:var(--content-w); }
   .stage-anim{ animation:rise .28s cubic-bezier(.2,.7,.2,1); }
   @keyframes rise{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
 
@@ -332,6 +333,38 @@
     .intro h2{ font-size:1.55rem; }
     .q-stem{ font-size:1.12rem; }
     .head-row h1{ font-size:1.12rem; }
+  }
+
+  /* ============ Large screens ============ */
+  /* Below 900px the layout stays single-column at 720px. Above that we give the
+     reading column, type, and card padding room to grow so a desktop monitor
+     doesn't just render the mobile layout with empty margins on either side. */
+  @media (min-width:900px){
+    :root{ --content-w: 800px; }
+    body{ font-size:16.5px; }
+    main{ padding:44px 32px 32px; }
+    .card{ padding:40px 44px 36px; }
+    .q-stem{ font-size:1.36rem; }
+    .intro h2{ font-size:2.1rem; }
+    .intro p{ max-width:58ch; }
+    .ring{ width:164px; height:164px; }
+    .ring-inner{ width:130px; height:130px; }
+    .map-grid{ grid-template-columns:repeat(12, 1fr); }
+  }
+  @media (min-width:1280px){
+    :root{ --content-w: 880px; }
+    main{ padding:64px 32px 40px; }
+    .card{ padding:48px 56px 44px; }
+    .q-stem{ font-size:1.48rem; }
+    .intro h2{ font-size:2.4rem; }
+    .intro-eyebrow{ font-size:.78rem; }
+    .action-bar{ width:min(620px, calc(100vw - 28px)); }
+  }
+  /* Ultra-wide: stop growing the reading column past a comfortable line length
+     and let the page breathe with margin instead, so text never sprawls edge to edge. */
+  @media (min-width:1680px){
+    :root{ --content-w: 920px; }
+    main{ padding:80px 32px 48px; }
   }
 </style>
 </head>
